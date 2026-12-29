@@ -39,7 +39,7 @@ document.getElementById('bikes').appendChild(b)});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c5ff);scene.fog=new THREE.Fog(0x87c5ff,120,420);
 const cam=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1000);
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);
-ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;/*ACES tone mapping*/ren.toneMappingExposure=1.15;ren.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(ren.domElement);
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;/*ACES tone mapping*/ren.toneMappingExposure=.92;ren.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(ren.domElement);
 
 // Environment map buat reflection PBR
 (function(){let cv=document.createElement('canvas');cv.width=512;cv.height=256;let g=cv.getContext('2d');
@@ -192,8 +192,8 @@ add(new THREE.BoxGeometry(.30,.10,.06),dark,0,1.86,.62);              // ventila
 let lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),
 new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff2b0,emissiveIntensity:3}));
 lamp.position.set(0,.98,1.66);g.add(lamp);
-let halo=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),
-new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false}));
+let halo=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),
+new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.10,blending:THREE.AdditiveBlending,depthWrite:false}));
 halo.position.copy(lamp.position);g.add(halo);
 let aoDisc=new THREE.Mesh(new THREE.CircleGeometry(1.8,20),
 new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.38,depthWrite:false}));
@@ -210,7 +210,7 @@ float sun=max(dot(vDir,sunDir),0.);vec3 col=mix(vec3(.82,.92,1.),vec3(.12,.38,.8
 col+=vec3(1.,.75,.45)*pow(sun,180.)*2.2+vec3(1.,.62,.3)*pow(sun,6.)*.28;
 col+=vec3(.35,.55,1.)*pow(1.-h,3.)*.35;gl_FragColor=vec4(col,1.);}`}));
 scene.add(sky);
-const shaftMat=new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.10,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const shaftMat=new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 for(let i=0;i<14;i++){let pp=curve.getPointAt(i/14);
 let cone=new THREE.Mesh(new THREE.ConeGeometry(9,70,12,1,true),shaftMat);
 cone.position.set(pp.x+22,32,pp.z+12);cone.rotation.z=.62;cone.rotation.x=-.25;scene.add(cone)}
