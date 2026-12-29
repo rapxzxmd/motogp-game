@@ -28,6 +28,9 @@ footer{position:fixed;bottom:3px;width:100%;text-align:center;font-size:11px;opa
 <div><button id="brake">REM</button><button id="gas">GAS</button></div></div>
 <div id="blur"></div><footer>creator rapxz - <a style="color:#fff" href="https://whatsapp.com/channel/0029VbCAhtICcW4mb6Ub6f1z">Saluran WhatsApp</a></footer>
 <script>
+window.addEventListener('error',e=>{let d=document.createElement('div');
+d.style.cssText='position:fixed;top:60px;left:10px;right:10px;background:#900;color:#fff;padding:12px;z-index:99;font:14px monospace';
+d.textContent='ERROR: '+e.message+' @'+e.lineno;document.body.appendChild(d)});
 const cols=[0xe10600,0x1450c8,0x0a8a3a,0xf07800];let bi=0;
 const names=['Merah RAPXZ','Biru Langit','Hijau Gas','Oranye Senja'];
 names.forEach((n,i)=>{let b=document.createElement('button');b.className='alt'+(i?'':' sel');b.textContent=n;
@@ -77,11 +80,11 @@ pts.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r*.72))}
 const curve=new THREE.CatmullRomCurve3(pts,true);
 const N=400,trackPts=curve.getSpacedPoints(N);
 // Aspal + kerb + rumput
-function strip(width,y,color,off){let pos=[],idx=[];
+function strip(width,y,color,off){let pos=[],idx=[],uv=[];
 for(let i=0;i<=N;i++){let p=trackPts[i%N],t=curve.getTangentAt((i%N)/N),n=new THREE.Vector3(-t.z,0,t.x);
 let a=p.clone().addScaledVector(n,off-width/2),b=p.clone().addScaledVector(n,off+width/2);
-pos.push(a.x,y,a.z,b.x,y,b.z);if(i<N){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
-let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+pos.push(a.x,y,a.z,b.x,y,b.z);uv.push(0,i*.5,1,i*.5);if(i<N){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('uv2',new THREE.Float32BufferAttribute(uv,2));
 g.setIndex(idx);g.computeVertexNormals();
 let tx=color==0x3c3c3c?asphaltTex:(color==0xd32f2f?kerbTex:null);
 let m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:tx?0xffffff:color,side:THREE.DoubleSide,
@@ -90,7 +93,7 @@ aoMap:tx?tx.ao:null,aoMapIntensity:.85,
 roughness:color==0x3c3c3c?.32:.75,metalness:color==0x3c3c3c?.55:.05,envMapIntensity:color==0x3c3c3c?1.4:.35}));
 m.receiveShadow=true;scene.add(m);return m}
 const grass=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({map:grassTex.map,bumpMap:grassTex.bump,bumpScale:.8,roughnessMap:grassTex.rough,aoMap:grassTex.ao,aoMapIntensity:.9,roughness:1,metalness:0}));
-grass.rotation.x=-Math.PI/2;grass.position.y=-.15;grass.receiveShadow=true;scene.add(grass);
+grass.geometry.setAttribute('uv2',grass.geometry.attributes.uv);grass.rotation.x=-Math.PI/2;grass.position.y=-.15;grass.receiveShadow=true;scene.add(grass);
 strip(17,.02,0xd32f2f,0);strip(15,.05,0x3c3c3c,0);strip(.5,.08,0xffffff,0);
 
 // Planar reflection (Reflector) — permukaan basah memantulkan motor & langit
@@ -228,7 +231,7 @@ for(let i=0;i<tp.count;i++){let x=tp.getX(i),y=tp.getY(i),d=Math.hypot(x,y);
 tp.setZ(i,d>250?Math.sin(x*.018)*Math.cos(y*.021)*(d-250)*.09+Math.random()*1.5:-.18)}
 terrainGeo.computeVertexNormals();
 let terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({map:grassTex.map,bumpMap:grassTex.bump,bumpScale:1.2,roughnessMap:grassTex.rough,aoMap:grassTex.ao,roughness:1}));
-terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
+terrainGeo.setAttribute('uv2',terrainGeo.attributes.uv);terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
 let dummy=new THREE.Object3D();
 let rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
 new THREE.MeshStandardMaterial({color:0x8a8d90,roughness:.95,flatShading:true}),140);
