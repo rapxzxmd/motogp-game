@@ -1,53 +1,101 @@
-<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>MotoGP RAPXZ</title>
-<style>*{margin:0;box-sizing:border-box;font-family:system-ui,sans-serif}body{background:#0b1020;color:#fff;overflow:hidden}
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>MotoGP RAPXZ</title>
+<style>*{margin:0;box-sizing:border-box;font-family:Arial,sans-serif}body{background:#111;color:#fff;overflow:hidden}
 #game{display:block;width:100vw;height:100dvh;touch-action:none}
-#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:800;text-shadow:0 2px 8px #000;pointer-events:none}
-#speed{font-size:34px}#msg{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);text-align:center}
-button{font-size:22px;font-weight:900;padding:14px 34px;border:0;border-radius:999px;background:#e10600;color:#fff}
-#touch{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px}
-#touch button{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.18);font-size:30px}
-footer{position:fixed;bottom:4px;width:100%;text-align:center;font-size:11px;opacity:.7}</style></head><body>
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:repeating-conic-gradient(#222 0 25%,#2b2b2b 0 50%) 0 0/48px 48px;text-align:center;z-index:5}
+.card{background:rgba(0,0,0,.75);border-top:6px solid #e10600;padding:22px;width:min(92vw,520px)}
+h1{font-style:italic;font-size:42px}h1 span{color:#e10600}
+button{font-size:19px;font-weight:900;padding:13px 26px;border:0;background:#e10600;color:#fff;transform:skewX(-12deg);margin:6px;cursor:pointer}
+button.alt{background:#333}.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.sel{outline:3px solid #ffd400}#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:3;text-shadow:2px 2px #000}
+#tl{position:absolute;top:12px;left:14px;font-size:22px;font-weight:900}#tl b{color:#ff2a1f;font-size:34px}
+#tr{position:absolute;top:12px;right:14px;text-align:right;font-weight:800}
+#map{position:absolute;top:8px;left:50%;transform:translateX(-50%)}
+#tacho{position:absolute;right:16px;bottom:14px;text-align:center;font-weight:900}
+#gear{font-size:44px;color:#ffd400}#touch{position:fixed;bottom:20px;left:0;right:0;display:none;justify-content:space-between;padding:0 16px;z-index:4}
+#touch button{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.18);transform:none;font-size:28px}
+footer{position:fixed;bottom:3px;width:100%;text-align:center;font-size:11px;opacity:.75;z-index:6}</style></head><body>
 <canvas id="game"></canvas>
-<div id="hud"><div>Lap <span id="lap">1</span>/3<br>Posisi <span id="pos">12</span></div><div id="speed">0 km/j</div></div>
-<div id="msg"><div><h1>MotoGP RAPXZ</h1><p>Gas, miring di tikungan, salip semua lawan!<br>Sentuh kiri/kanan atau tombol panah.</p><br><button id="start">MULAI BALAPAN</button></div></div>
-<div id="touch"><button id="left">&#9664;</button><button id="right">&#9654;</button></div>
+<div id="hud"><div id="tl">LAP <span id="lap">1/3</span><br>POS <b id="pos">18</b>/18</div>
+<canvas id="map" width="150" height="90"></canvas>
+<div id="tr">LAP TIME<br><span id="time">0:00.0</span><br><span id="warn"></span></div>
+<div id="tacho"><div id="gear">1</div><span id="speed">0</span> km/j</div></div>
+<div class="panel" id="menu"><div class="card"><h1>Moto<span>GP</span> RAPXZ</h1>
+<p>Quick Race gaya PS2</p><br><div class="row" id="tracks"></div><br>
+<div class="row" id="bikes"></div><br><button id="start">BALAPAN</button></div></div>
+<div id="touch"><div><button id="left">&#9664;</button><button id="right">&#9654;</button></div>
+<div><button id="brake">REM</button><button id="gas">GAS</button></div></div>
 <footer>creator rapxz - <a style="color:#fff" href="https://whatsapp.com/channel/0029VbCAhtICcW4mb6Ub6f1z">Saluran WhatsApp</a></footer>
 <script>
 const c=document.getElementById('game'),x=c.getContext('2d');let W,H;
 function rs(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',rs);rs();
-let run=false,speed=0,px=0,curve=0,dist=0,lap=1,keys={},rivals=[];
-for(let i=0;i<11;i++)rivals.push({d:300+i*450,lane:(i%3-1)*.55,col:['#00a','#fa0','#0a5','#c0c','#08c'][i%5]});
+const tracks=[['Sirkuit Mandalika KW','4.310 m'],['Sirkuit Bukit','3.920 m'],['Sirkuit Pantai','5.005 m']];
+const bikes=[['Merah RAPXZ','#e10600'],['Biru Langit','#1450c8'],['Hijau Gas','#0a8a3a'],['Oranye Senja','#f07800']];
+let ti=0,bi=0;
+function menu(id,arr,fn){const el=document.getElementById(id);arr.forEach((a,i)=>{let b=document.createElement('button');
+b.className='alt'+(i==0?' sel':'');b.textContent=a[0]+(a[1]&&id=='tracks'?' '+a[1]:'');
+b.onclick=()=>{fn(i);[...el.children].forEach((e,j)=>e.classList.toggle('sel',j==i))};el.appendChild(b)})}
+menu('tracks',tracks,i=>ti=i);menu('bikes',bikes,i=>bi=i);
+let run=false,speed=0,px=0,curve=0,dist=0,t0=0,keys={},rivals=[];
+const names=['R. Dimas','A. Fajar','B. Rizky','S. Bimo','D. Yoga','F. Aldi','G. Raka','H. Ilham','I. Surya','J. Eko','K. Bayu','L. Tio','M. Andre','N. Dedi','O. Fikri','P. Gilang','Q. Hadi'];
+for(let i=0;i<17;i++)rivals.push({d:250+i*330,lane:(i%3-1)*.55,name:names[i],col:bikes[i%4][1]});
 addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.key]=0);
-for(const [id,k]of[['left','ArrowLeft'],['right','ArrowRight']]){const b=document.getElementById(id);
-b.onpointerdown=e=>{e.preventDefault();keys[k]=1};b.onpointerup=b.onpointerleave=()=>keys[k]=0}
-document.getElementById('start').onclick=()=>{run=true;document.getElementById('msg').style.display='none'};
-function bike(cx,cy,s,col,lean){x.save();x.translate(cx,cy);x.rotate(lean);x.scale(s,s);
-x.fillStyle='#111';x.beginPath();x.ellipse(-38,28,24,24,0,0,7);x.ellipse(42,28,24,24,0,0,7);x.fill();
-x.fillStyle=col;x.beginPath();x.moveTo(-45,20);x.lineTo(-5,-22);x.lineTo(48,-8);x.lineTo(58,18);x.lineTo(5,28);x.closePath();x.fill();
-x.strokeStyle='#ddd';x.lineWidth=7;x.beginPath();x.moveTo(-5,-20);x.lineTo(18,-48);x.stroke();
-x.fillStyle='#222';x.beginPath();x.arc(24,-58,17,0,7);x.fill();x.fillStyle='#fff';x.fillRect(28,-64,16,7);x.restore()}
+for(const [id,k]of[['left','ArrowLeft'],['right','ArrowRight'],['gas','ArrowUp'],['brake','ArrowDown']]){
+const b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=1};
+b.onpointerup=b.onpointerleave=()=>keys[k]=0}
+document.getElementById('start').onclick=()=>{run=true;t0=Date.now();
+document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';
+document.getElementById('touch').style.display='flex'};
+function bike(cx,cy,s,col,lean,name){x.save();x.translate(cx,cy);x.rotate(lean);x.scale(s,s);
+x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(0,52,62,12,0,0,7);x.fill();
+x.fillStyle='#111';x.beginPath();x.ellipse(-40,30,25,25,0,0,7);x.ellipse(44,30,25,25,0,0,7);x.fill();
+x.fillStyle='#666';x.beginPath();x.ellipse(-40,30,10,10,0,0,7);x.ellipse(44,30,10,10,0,0,7);x.fill();
+x.fillStyle=col;x.beginPath();x.moveTo(-52,22);x.lineTo(-18,-18);x.lineTo(28,-26);x.lineTo(62,2);x.lineTo(58,24);x.lineTo(0,32);x.closePath();x.fill();
+x.fillStyle='#fff';x.fillRect(-8,-24,34,8);
+x.strokeStyle=col;x.lineWidth=13;x.beginPath();x.moveTo(-14,-18);x.lineTo(16,-52);x.stroke();
+x.fillStyle='#1b1b1b';x.beginPath();x.arc(22,-64,18,0,7);x.fill();
+x.fillStyle=col;x.beginPath();x.arc(22,-66,18,Math.PI,0);x.fill();
+x.fillStyle='#bfe8ff';x.fillRect(28,-68,15,7);x.restore();
+if(name){x.fillStyle='#fff';x.font='bold 13px Arial';x.textAlign='center';x.fillText(name,cx,cy-95*s)}}
 function draw(){requestAnimationFrame(draw);
-let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7ec8ff');g.addColorStop(.55,'#dff3ff');g.addColorStop(.56,'#39a34a');g.addColorStop(1,'#176b2a');
-x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#fff';
-for(let i=0;i<6;i++){let cx=((i*271-dist*.2)%(W+200)+W+200)%(W+200);x.beginPath();x.ellipse(cx,60+i*18,55,16,0,0,7);x.fill()}
-const horizon=H*.56,roadW=W*.72;
-for(let i=24;i>=0;i--){let z=i/24,y=horizon+Math.pow(1-z,2.2)*(H-horizon),w=roadW*(1-z*.94),cx=W/2+curve*Math.pow(z,2)*W*.5;
-x.fillStyle=i%2?'#d00':'#fff';x.fillRect(cx-w/2-14*(1-z),y,w+28*(1-z),H/24+2);
-x.fillStyle=i%2?'#444':'#3b3b3b';x.fillRect(cx-w/2,y,w,H/24+2);
-x.fillStyle='#fff';x.fillRect(cx-3,y,6*(1-z)+1,H/48)}
-if(run){speed=Math.min(320,speed+1.6);dist+=speed/18;curve=Math.sin(dist/900)*1.4;
-if(keys.ArrowLeft)px-=.035;if(keys.ArrowRight)px+=.035;px=Math.max(-1,Math.min(1,px));
-if(Math.abs(px)>.92)speed*=.985;lap=1+Math.floor(dist/12000);
-if(lap>3){run=false;document.getElementById('msg').style.display='grid';
-document.querySelector('#msg h1').textContent='FINIS!';document.getElementById('start').textContent='MAIN LAGI';
-document.getElementById('start').onclick=()=>location.reload()}}
+let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#69b7ff');g.addColorStop(.52,'#dff3ff');
+g.addColorStop(.53,'#43a047');g.addColorStop(1,'#1b5e20');x.fillStyle=g;x.fillRect(0,0,W,H);
+x.fillStyle='#7a9a5b';x.beginPath();x.moveTo(0,H*.53);
+for(let i=0;i<=8;i++)x.lineTo(W*i/8,H*.53-30-((i*53)%70));x.lineTo(W,H*.53);x.fill();
+x.fillStyle='#fff';for(let i=0;i<5;i++){let cx=((i*331-dist*.15)%(W+220)+W+220)%(W+220);
+x.beginPath();x.ellipse(cx,55+i*22,58,15,0,0,7);x.fill()}
+const horizon=H*.53,roadW=W*.78;
+for(let i=28;i>=0;i--){let z=i/28,y=horizon+Math.pow(1-z,2.3)*(H-horizon),w=roadW*(1-z*.95),
+cx=W/2+curve*Math.pow(z,2)*W*.55,seg=Math.floor(dist/60)+i;
+x.fillStyle=seg%2?'#d32f2f':'#f5f5f5';x.fillRect(cx-w/2-16*(1-z),y,w+32*(1-z),H/28+2);
+x.fillStyle=seg%2?'#4a4a4a':'#424242';x.fillRect(cx-w/2,y,w,H/28+2);
+x.fillStyle='#fff';if(seg%2)x.fillRect(cx-2,y,4,H/56);
+if(i%7==0&&z<.8){x.fillStyle='#1565c0';x.fillRect(cx-w/2-90*(1-z),y-26*(1-z),70*(1-z),24*(1-z));
+x.fillStyle='#fff';x.font='bold '+Math.max(8,16*(1-z))+'px Arial';x.fillText('RAPXZ',cx-w/2-84*(1-z),y-8*(1-z))}}
+if(run){if(keys.ArrowUp||speed<40)speed=Math.min(330,speed+2);else speed=Math.max(0,speed-.7);
+if(keys.ArrowDown)speed=Math.max(0,speed-5);dist+=speed/16;curve=Math.sin(dist/850)*1.5;
+if(keys.ArrowLeft)px-=.04;if(keys.ArrowRight)px+=.04;px-=(curve*.0016)*(speed/200);
+px=Math.max(-1.15,Math.min(1.15,px));if(Math.abs(px)>1)speed*=.98;
+let lap=1+Math.floor(dist/14000);
+if(lap>3){run=false;let m=document.getElementById('menu');m.style.display='grid';
+m.querySelector('h1').innerHTML='FINIS POSISI '+(rivals.filter(r=>r.d>dist).length+1);
+document.getElementById('start').textContent='MAIN LAGI';
+document.getElementById('start').onclick=()=>location.reload()}
+document.getElementById('lap').textContent=Math.min(lap,3)+'/3'+(lap==3?' LAST LAP':'');
+document.getElementById('warn').textContent=Math.abs(curve)>1.25?(curve>0?'TIKUNGAN KANAN':'TIKUNGAN KIRI'):'';
+let t=(Date.now()-t0)/1000;document.getElementById('time').textContent=
+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t*10)%10}
 document.getElementById('pos').textContent=rivals.filter(r=>r.d>dist).length+1;
-document.getElementById('lap').textContent=Math.min(lap,3);
-document.getElementById('speed').textContent=Math.round(speed)+' km/j';
-for(const r of rivals){let rel=r.d-dist;if(rel>0&&rel<1600){let z=1-rel/1600,y=horizon+Math.pow(z,2)*(H-horizon),s=.25+z*1.5;
-bike(W/2+curve*Math.pow(1-z,2)*W*.5+r.lane*roadW*.32*(1-z*.8),y-40*s,s,r.col,curve*.12)}}
-bike(W/2+px*roadW*.34,H-95,1.55,'#e10600',(keys.ArrowLeft?-.28:keys.ArrowRight?.28:0)+curve*.05)}
+document.getElementById('speed').textContent=Math.round(speed);
+document.getElementById('gear').textContent=Math.min(6,1+Math.floor(speed/58));
+const mp=document.getElementById('map').getContext('2d');mp.clearRect(0,0,150,90);
+mp.strokeStyle='#fff';mp.lineWidth=5;mp.beginPath();mp.ellipse(75,45,58,30,0,0,7);mp.stroke();
+let a=dist/14000*Math.PI*2;mp.fillStyle='#ff2a1f';mp.beginPath();
+mp.arc(75+Math.cos(a)*58,45+Math.sin(a)*30,6,0,7);mp.fill();
+for(const r of rivals){let rel=r.d-dist;if(rel>0&&rel<1700){let z=1-rel/1700,
+y=horizon+Math.pow(z,2)*(H-horizon),s=.22+z*1.45;
+bike(W/2+curve*Math.pow(1-z,2)*W*.55+r.lane*roadW*.33*(1-z*.82),y-42*s,s,r.col,curve*.14,z>.45?r.name:'')}}
+bike(W/2+px*roadW*.35,H-100,1.6,bikes[bi][1],
+(keys.ArrowLeft?-.34:keys.ArrowRight?.34:0)+curve*.06,'')}
 draw();
 </script></body></html>
